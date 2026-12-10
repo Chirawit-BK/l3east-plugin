@@ -17,9 +17,9 @@ When I run this command, it means:
 **Sleep runs.** When the latest sleep hook line in context says `l3east sleep hook: run is active` (not `run is closed`), I am away and these replace the steps below:
 
 - Uncommitted changes (step 1): commit them yourself as their own unit, don't ask.
-- An **Act on** finding (step 1b): fix it and run ship again, at most 2 rounds. Still failing → log it as blocked in the sleep log and go on with other work. Don't end the run to wait.
+- A review verdict that stops the push (step 1b): fix the findings and run ship again, at most 2 rounds. Still failing → log it as blocked in the sleep log and go on with other work. Don't end the run to wait.
 - Push and `gh pr create` (steps 3, 8): no confirmations.
-- Babysit (step 9): don't turn on Auto-fix or start a babysit loop. Wait on CI with `gh pr checks --watch`. Fix what review comments ask for, and draft the replies for the morning report instead of posting them. Merge only when the hook says `merge granted: yes` and every gate in `/l3east:sleep` holds, in the one form it names; otherwise stop at merge-ready and keep the sleep run going.
+- Watch the PR (step 9): don't turn on Auto-fix or start a watch loop. Wait on CI with `gh pr checks --watch`. Fix what review comments ask for, and draft the replies for the morning report instead of posting them. Merge only when the hook says `merge granted: yes` and every gate in `/l3east:sleep` holds, in the one form it names; otherwise stop at merge-ready and keep the sleep run going.
 - "Ask me" anywhere: decide by the sleep skill's tiers and log it.
 
 ---
@@ -36,9 +36,6 @@ Follow this checklist, using Bash / Read tools where appropriate:
      - is the branch ahead/behind its remote?
    - If there are uncommitted changes:
      - ask me whether to stop (so I can run `/commit`), or proceed with push-only for already committed work.
-   - If the `pstack:deslop` skill is available, run it over the branch diff against its base before pushing.
-     - If it changes files and I granted autonomy at the start of this task: run the repo's own check (lint, typecheck or tests, whichever it has) on the cleaned tree. If it passes, commit only those files as their own commit (`chore: deslop <scope>`), list what it removed in one line per file, and continue. If the check fails, revert the cleanup and continue with the original commits.
-     - If it changes files and there is no grant: stop and show me what it removed, so the cleanup lands in its own commit first.
 
 1b. **Pre-push review (sized)**
 
@@ -47,10 +44,12 @@ Follow this checklist, using Bash / Read tools where appropriate:
    - Size the change with `git diff --shortstat <base>...HEAD` and `git diff --name-only <base>...HEAD`.
    - **Small → skip review.** Docs/comments only, or under 100 changed lines in at most 3 files, with nothing below.
    - **Medium or large → review.** Anything else, and always when the diff touches migrations, auth, permissions, payments, or secrets/config handling.
-   - To review: if the `pstack:interrogate` skill is available, run it on `<base>...HEAD`. Otherwise say the review was skipped because the skill is missing.
+   - To review: dispatch a fresh `general-purpose` subagent with the reviewer brief from `/l3east:audit` step 2 (same review list, output format and verdict strings), adapted to the local branch because no PR exists yet:
+     - Replace the PR lines with: review `git diff <base>...HEAD`, take the intent from `git log <base>..HEAD`, and read files from the working tree.
+     - Add the line `do NOT git checkout/switch; use git diff A..B` to the brief.
    - Say which size you picked and why, in one line.
-   - Any **Act on** finding → stop before pushing. Report the findings and wait, even when I granted autonomy for this task. During a sleep run, follow **Sleep runs** above instead.
-   - Only **Consider** / **Noted** findings → continue, and list the Consider items under **Notes** in the PR body.
+   - Verdict `blocking issues — do not merge` or `merge after important fixes` → stop before pushing. Report the findings and wait, even when I granted autonomy for this task. During a sleep run, follow **Sleep runs** above instead.
+   - Verdict `ready to merge` → continue, and list any Suggestions under **Notes** in the PR body.
 
 2. **Decide branch category**
 
@@ -271,13 +270,13 @@ Follow this checklist, using Bash / Read tools where appropriate:
      - Always show me the title and body first, and ask for explicit confirmation before running any `gh pr` command.
      - Skip that confirmation only when I said at the start of this task that you may handle it yourself.
 
-9. **Babysit the new PR (autonomy grant only)**
+9. **Watch the new PR (autonomy grant only)**
 
    - Run this only when I granted autonomy at the start of this task and step 8 opened a PR. Without a grant, end the flow after the PR is open. During a sleep run, follow **Sleep runs** above instead of this step.
    - In the Claude desktop app, when the app offers Auto-fix for this PR, turn it on instead of starting a loop. The app already watches CI, conflicts and review comments, so a second watcher would fight it.
-   - Otherwise, if the `pstack:babysit` skill is available, start it on this PR as a background loop and keep it running until the PR is merge-ready: checks green, review comments handled, and the branch merges cleanly.
-   - It stops early on babysit's own stop rules: three fix rounds that are still not green, or a fix that needs a design choice. Report what is left.
-   - Fixes go to this PR's branch only. Never merge, never force-push, never rebase from inside the babysit.
+   - Otherwise, watch it in this session until the PR is merge-ready: checks green, review comments handled, and the branch merges cleanly. Wait on CI with `gh pr checks --watch`, fix what fails or what review comments ask for, push, and watch again.
+   - Stop early after three fix rounds that are still not green, or on a fix that needs a design choice. Report what is left.
+   - Fixes go to this PR's branch only. Never merge, never force-push, never rebase while watching.
    - Replies to reviewers reach real people. Draft them and list them at the end for my approval, per my CLAUDE.md Messages rule.
    - When it reaches merge-ready, tell me it is ready to merge and stop. I merge.
 
