@@ -270,12 +270,15 @@ Follow this checklist, using Bash / Read tools where appropriate:
      - Always show me the title and body first, and ask for explicit confirmation before running any `gh pr` command.
      - Skip that confirmation only when I said at the start of this task that you may handle it yourself.
 
-9. **Watch the new PR (autonomy grant only)**
+9. **Watch the new PR**
 
-   - Run this only when I granted autonomy at the start of this task and step 8 opened a PR. Without a grant, end the flow after the PR is open. During a sleep run, follow **Sleep runs** above instead of this step.
-   - In the Claude desktop app, when the app offers Auto-fix for this PR, turn it on instead of starting a loop. The app already watches CI, conflicts and review comments, so a second watcher would fight it.
-   - Otherwise, watch it in this session until the PR is merge-ready: checks green, review comments handled, and the branch merges cleanly. Wait on CI with `gh pr checks --watch`, fix what fails or what review comments ask for, push, and watch again.
-   - Stop early after three fix rounds that are still not green, or on a fix that needs a design choice. Report what is left.
+   - Run this whenever step 8 opened a PR, with or without an autonomy grant. During a sleep run, follow **Sleep runs** above instead of this step.
+   - In the Claude desktop app, turn on Auto-fix for the new PR right away (`set_monitor` with `auto_fix: true` and the PR's URL; bind the PR first with `bind_pr` if `get_status` does not show it). Do this for every PR, because a reviewer is often added after the PR opens. The app then wakes this session on review comments, CI failures and merge conflicts, so do not start a second watch loop.
+   - If the app cannot turn Auto-fix on (for example a PR in a repo other than this checkout), say so in one line. Then watch in this session only if I granted autonomy for this task: wait on CI with `gh pr checks --watch`, fix, push, and watch again. Without a grant, end the flow after the PR is open.
+   - When the session is woken for this PR:
+     - Read the new review comments and failing checks. Fix what is clear, run the repo's own checks on the change, commit it as its own unit, and push to this PR's branch.
+     - When every point from a reviewer's latest review is fixed or answered, re-request that reviewer's review (`gh pr edit <N> --add-reviewer <login>`).
+     - Stop and report instead of changing code when a point needs a design choice, when you disagree with it, or after three fix rounds that are still not green.
    - Fixes go to this PR's branch only. Never merge, never force-push, never rebase while watching.
    - Replies to reviewers reach real people. Draft them and list them at the end for my approval, per my CLAUDE.md Messages rule.
    - When it reaches merge-ready, tell me it is ready to merge and stop. I merge.
